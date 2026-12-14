@@ -75,6 +75,9 @@ PlasmoidItem {
             readonly property var port: model.Ports[model.ActivePortIndex]
             // Same rule as the buttons' "enabled", plus: something is connected
             readonly property bool usable: port !== null && main.isConnected(port)
+            // Has a port and is on screen (same rule as the buttons' "visible")
+            readonly property bool shown: !!port
+                && (!main.hideUnavailable || (!!sink && sink.default) || main.isConnected(port))
         }
     }
 
@@ -143,14 +146,33 @@ PlasmoidItem {
 
     readonly property var defaultSink: PreferredDevice.sink
     readonly property var defaultPort: defaultSink && defaultSink.ports ? defaultSink.ports[defaultSink.activePortIndex] : null
-    readonly property string defaultDescription: defaultPort ? defaultPort.description
-        : (defaultSink ? defaultSink.description : "")
+    readonly property string defaultDescription: deviceLabel(defaultSink, defaultPort)
     readonly property string defaultIcon: defaultSink ? iconNameFromPort(defaultPort, defaultSink.iconName || "audio-card") : "audio-card"
 
     preferredRepresentation: popupMode ? compactRepresentation : fullRepresentation
 
     toolTipMainText: i18n("Audio Output")
     toolTipSubText: defaultDescription
+
+    // Name shown for an output: the name of its active port ("Speakers", "Headphones"), or the device's own name
+    // when another shown output has a port of the same name (wired and Bluetooth headphones are both
+    // "Headphones"). Hidden outputs don't count, since their name isn't on screen to clash with.
+    function deviceLabel(sink, port) {
+        if (!sink) {
+            return "";
+        }
+        if (!port) {
+            return sink.description;
+        }
+        for (let i = 0; i < sinkList.count; ++i) {
+            const entry = sinkList.objectAt(i);
+            if (entry && entry.shown && entry.sink && entry.sink !== sink
+                    && entry.port.description === port.description) {
+                return sink.description;
+            }
+        }
+        return port.description;
+    }
 
     // Icon for a device, picked from the type of its active port. Types
     // without a fitting icon (USB, Bluetooth, line out, ...) use the icon
@@ -320,7 +342,7 @@ PlasmoidItem {
 
                     readonly property var sink: model.PulseObject
                     readonly property var currentPort: model.Ports[model.ActivePortIndex]
-                    readonly property string currentDescription: currentPort ? currentPort.description : model.Description
+                    readonly property string currentDescription: main.deviceLabel(sink, currentPort)
 
                     onClicked: sink.default = true
                 }
@@ -367,7 +389,7 @@ PlasmoidItem {
 
                     readonly property var sink: model.PulseObject
                     readonly property var currentPort: model.Ports[model.ActivePortIndex]
-                    readonly property string currentDescription: currentPort ? currentPort.description : model.Description
+                    readonly property string currentDescription: main.deviceLabel(sink, currentPort)
 
                     onClicked: {
                         sink.default = true;

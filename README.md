@@ -17,7 +17,7 @@ A KDE Plasma 6 widget for switching the default audio output device with one cli
 - Hides outputs with nothing connected (for example the extra HDMI/DisplayPort outputs many laptops have); can be turned off
 - Layout follows the panel: a row on horizontal panels and the desktop, a column on vertical panels (or force either)
 
-Device icons follow the type of the active port (speakers, headphones, HDMI and so on).
+Device icons follow the type of the active port (speakers, headphones, HDMI and so on). Outputs are named after their active port too ("Speakers", "Headphones"); when two outputs share that name, such as wired and Bluetooth headphones, each shows its device name instead.
 
 ## Requirements
 
